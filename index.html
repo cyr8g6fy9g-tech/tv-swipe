@@ -92,9 +92,10 @@ opacity:.7;
 </div>
 
 <div id="buttons">
-<button onclick="rate('dislike')">👎</button>
-<button onclick="rate('meh')">😐</button>
-<button onclick="rate('like')">👍</button>
+  <button onclick="rate('not_seen')">🙈</button>
+  <button onclick="rate('dislike')">👎</button>
+  <button onclick="rate('meh')">😐</button>
+  <button onclick="rate('like')">👍</button>
 </div>
 
 <div id="stats"></div>
@@ -145,18 +146,18 @@ page++
 
 function updateStats(){
 
-let like=0,dislike=0,meh=0
+  let like=0, dislike=0, meh=0, not_seen=0
 
-Object.values(ratings).forEach(r=>{
-if(r=="like")like++
-if(r=="dislike")dislike++
-if(r=="meh")meh++
-})
+  Object.values(ratings).forEach(r=>{
+    if(r=="like") like++
+    if(r=="dislike") dislike++
+    if(r=="meh") meh++
+    if(r=="not_seen") not_seen++
+  })
 
-stats.innerHTML=`👍 ${like} liked | 👎 ${dislike} disliked | 😐 ${meh} indifferent`
-
+  stats.innerHTML = 
+    `🙈 ${not_seen} not seen | 👍 ${like} liked | 👎 ${dislike} disliked | 😐 ${meh} indifferent`
 }
-
 function show(){
 
 if(index>=shows.length-5) loadShows()
