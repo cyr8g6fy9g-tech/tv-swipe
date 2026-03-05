@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Swipe</title>
+
+<style>
+body{
+margin:0;
+background:#0f0f10;
+font-family:-apple-system;
+color:white;
+display:flex;
+justify-content:center;
+}
+
+#app{
+width:100%;
+max-width:420px;
+text-align:center;
+}
+
+#card{
+position:relative;
+height:560px;
+border-radius:20px;
+overflow:hidden;
+margin-top:20px;
+box-shadow:0 25px 60px rgba(0,0,0,.6);
+background:#222;
+}
+
+#poster{
+width:100%;
+height:100%;
+object-fit:cover;
+}
+
+#info{
+position:absolute;
+bottom:0;
+width:100%;
+padding:20px;
+background:linear-gradient(transparent,rgba(0,0,0,.9));
+text-align:left;
+}
+
+#title{
+font-size:26px;
+font-weight:700;
+}
+
+#meta{
+opacity:.8;
+}
+
+#buttons{
+display:flex;
+justify-content:space-around;
+margin-top:15px;
+}
+
+button{
+font-size:28px;
+width:60px;
+height:60px;
+border-radius:50%;
+border:none;
+background:#1f1f22;
+color:white;
+}
+
+#stats{
+margin-top:15px;
+opacity:.7;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<h1>TV Swipe</h1>
+
+<div id="card">
+<img id="poster">
+<div id="info">
+<div id="title"></div>
+<div id="meta"></div>
+</div>
+</div>
+
+<div id="buttons">
+<button onclick="rate('dislike')">👎</button>
+<button onclick="rate('meh')">😐</button>
+<button onclick="rate('like')">👍</button>
+</div>
+
+<div id="stats"></div>
+
+</div>
+
+<script>
+
+let shows=[]
+let page=1
+let index=0
+
+let ratings=JSON.parse(localStorage.getItem("tvRatings")||"{}")
+
+const poster=document.getElementById("poster")
+const title=document.getElementById("title")
+const meta=document.getElementById("meta")
+const stats=document.getElementById("stats")
+const card=document.getElementById("card")
+
+async function loadShows(){
+
+let res=await fetch("https://api.tvmaze.com/shows?page="+page)
+let data=await res.json()
+
+data.forEach(s=>{
+
+if(!s.premiered) return
+
+let year=parseInt(s.premiered)
+
+if(year>=2000 && s.image){
+
+shows.push({
+title:s.name,
+year:s.premiered.substring(0,4),
+network:(s.network?.name || s.webChannel?.name || ""),
+poster:s.image.original
+})
+
+}
+
+})
+
+page++
+
+}
+
+function updateStats(){
+
+let like=0,dislike=0,meh=0
+
+Object.values(ratings).forEach(r=>{
+if(r=="like")like++
+if(r=="dislike")dislike++
+if(r=="meh")meh++
+})
+
+stats.innerHTML=`👍 ${like} liked | 👎 ${dislike} disliked | 😐 ${meh} indifferent`
+
+}
+
+function show(){
+
+if(index>=shows.length-5) loadShows()
+
+let s=shows[index]
+
+if(!s){
+title.innerHTML="Loading..."
+return
+}
+
+poster.src=s.poster
+title.innerHTML=s.title
+meta.innerHTML=s.year+" • "+s.network
+
+}
+
+function rate(type){
+
+ratings[shows[index].title]=type
+
+localStorage.setItem("tvRatings",JSON.stringify(ratings))
+
+index++
+
+updateStats()
+show()
+
+}
+
+let startX=0,startY=0
+
+card.addEventListener("touchstart",e=>{
+startX=e.touches[0].clientX
+startY=e.touches[0].clientY
+})
+
+card.addEventListener("touchend",e=>{
+
+let dx=e.changedTouches[0].clientX-startX
+let dy=e.changedTouches[0].clientY-startY
+
+if(Math.abs(dx)>Math.abs(dy)){
+
+if(dx>70)rate("like")
+if(dx<-70)rate("dislike")
+
+}else{
+
+if(dy<-70)rate("meh")
+
+}
+
+})
+
+async function init(){
+
+await loadShows()
+show()
+updateStats()
+
+}
+
+init()
+
+</script>
+
+</body>
+</html>
